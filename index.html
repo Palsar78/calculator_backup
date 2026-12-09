@@ -15,7 +15,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 760px;
             margin: auto;
         }
 
@@ -226,39 +226,40 @@
             </div>
         </div>
 
-        <div id="angle" class="card table-card">
-            <h1>מחשבון החלפת זווית מקדח</h1>
+        <div id="angle" class="card">
+            <h1>החלפת זווית מקדח</h1>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>קוטר מקדח<br>(מ״מ)</th>
-                        <th>עומק Z דרוש<br>(מ״מ)</th>
-                        <th>עומק Z נוכחי<br>(מ״מ)</th>
-                        <th>זווית מקור</th>
-                        <th>זווית חדשה</th>
-                        <th>תיקון Z</th>
-                        <th>Z יעד חדש</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="rows"></tbody>
-            </table>
+            <div class="simple">
+                <label>קוטר מקדח (מ״מ)</label>
+                <input type="number" id="drillDiameter" step="0.0001" value="10">
 
-            <div class="table-actions">
-                <button type="button" class="calculate add-button" onclick="addRow()">
-                    + הוסף שורה
-                </button>
+                <label>עומק הגליל הנדרש (מ״מ)</label>
+                <input type="number" id="cylinderDepth" step="0.0001" value="5">
+
+                <label>זווית מקור</label>
+                <select id="oldAngle">
+                    <option value="118" selected>118°</option>
+                    <option value="140">140°</option>
+                </select>
+
+                <label>זווית חדשה</label>
+                <select id="newAngle">
+                    <option value="118">118°</option>
+                    <option value="140" selected>140°</option>
+                </select>
+
                 <button type="button" class="calculate" onclick="calculateAngleChange()">
-                    חשב הזזות Z
+                    חשב הזזת Z
                 </button>
+
+                <div id="angleResult" class="result"></div>
             </div>
 
             <div class="formula">
-                עומק חרוט = (קוטר מקדח − קוטר דרוש) ÷
-                (2 × tan(זווית ÷ 2))<br>
-                תיקון Z = עומק בזווית החדשה − עומק בזווית המקורית.
-                חיובי = להעמיק; שלילי = להרים.
+                חישוב הפרש הזזה:
+                ΔZ = (קוטר ÷ 2) ×
+                [cot(זווית חדשה ÷ 2) − cot(זווית מקור ÷ 2)]<br>
+                חיובי = להעמיק את נקודת הקצה; שלילי = להרים את נקודת הקצה.
             </div>
         </div>
 
@@ -328,150 +329,60 @@
             }
         }
 
-        const rowsElement = document.getElementById("rows");
-
-        function angleOptions(selectedAngle) {
-            const angles = [60, 82, 90, 100, 118, 120, 140];
-
-            return angles.map(function (angle) {
-                return '<option value="' + angle + '"' +
-                    (Number(selectedAngle) === angle ? " selected" : "") +
-                    ">" + angle + "°</option>";
-            }).join("");
-        }
-
-        function addRow(values) {
-            values = values || {
-                drill: 10,
-                target: 8,
-                depth: 0,
-                oldAngle: 118,
-                newAngle: 140
-            };
-
-            const row = document.createElement("tr");
-
-            row.innerHTML =
-                '<td><input type="number" class="drill" step="0.0001" value="' +
-                values.drill + '"></td>' +
-                '<td><input type="number" class="target" step="0.0001" value="' +
-                values.target + '"></td>' +
-                '<td><input type="number" class="depth" step="0.0001" value="' +
-                values.depth + '"></td>' +
-                '<td><select class="old-angle">' +
-                angleOptions(values.oldAngle) + "</select></td>" +
-                '<td><select class="new-angle">' +
-                angleOptions(values.newAngle) + "</select></td>" +
-                '<td class="result-cell correction">—</td>' +
-                '<td class="result-cell new-depth">—</td>' +
-                '<td><button type="button" class="delete-button" ' +
-                'onclick="deleteRow(this)" title="מחק שורה">×</button></td>';
-
-            rowsElement.appendChild(row);
-
-            row.querySelectorAll("input, select").forEach(function (element) {
-                element.addEventListener("input", clearRowResult);
-                element.addEventListener("change", clearRowResult);
-            });
-        }
-
-        function deleteRow(button) {
-            if (rowsElement.children.length === 1) {
-                const row = button.closest("tr");
-                row.querySelectorAll("input").forEach(function (input) {
-                    input.value = "";
-                });
-                clearRowResult(row);
-                return;
-            }
-
-            button.closest("tr").remove();
-        }
-
-        function clearRowResult(event) {
-            const row = event.currentTarget
-                ? event.currentTarget.closest("tr")
-                : event;
-
-            if (!row) {
-                return;
-            }
-
-            row.querySelector(".correction").innerHTML = "—";
-            row.querySelector(".new-depth").innerHTML = "—";
-        }
-
-        function coneDepth(drill, target, angle) {
-            if (drill <= target) {
-                return NaN;
-            }
-
-            return (drill - target) /
-                (2 * Math.tan((angle / 2) * Math.PI / 180));
-        }
-
         function calculateAngleChange() {
-            rowsElement.querySelectorAll("tr").forEach(function (row) {
-                const drill = parseFloat(row.querySelector(".drill").value);
-                const target = parseFloat(row.querySelector(".target").value);
-                const currentDepth =
-                    parseFloat(row.querySelector(".depth").value);
-                const oldAngle =
-                    parseFloat(row.querySelector(".old-angle").value);
-                const newAngle =
-                    parseFloat(row.querySelector(".new-angle").value);
+            const drill = parseFloat(
+                document.getElementById("drillDiameter").value
+            );
+            const cylinderDepth = parseFloat(
+                document.getElementById("cylinderDepth").value
+            );
+            const oldAngle = parseFloat(
+                document.getElementById("oldAngle").value
+            );
+            const newAngle = parseFloat(
+                document.getElementById("newAngle").value
+            );
 
-                const correctionElement =
-                    row.querySelector(".correction");
-                const newDepthElement =
-                    row.querySelector(".new-depth");
+            const result =
+                document.getElementById("angleResult");
 
-                correctionElement.className =
-                    "result-cell correction";
-                newDepthElement.className =
-                    "result-cell new-depth";
+            if (
+                isNaN(drill) ||
+                isNaN(cylinderDepth) ||
+                isNaN(oldAngle) ||
+                isNaN(newAngle) ||
+                drill <= 0 ||
+                cylinderDepth < 0
+            ) {
+                alert("יש להזין קוטר ועומק תקינים");
+                return;
+            }
 
-                if (
-                    isNaN(drill) ||
-                    isNaN(target) ||
-                    isNaN(currentDepth) ||
-                    isNaN(oldAngle) ||
-                    isNaN(newAngle) ||
-                    drill <= target
-                ) {
-                    correctionElement.textContent = "נתונים לא תקינים";
-                    newDepthElement.textContent = "—";
-                    return;
-                }
+            const radius = drill / 2;
+            const oldTipDepth =
+                radius / Math.tan((oldAngle / 2) * Math.PI / 180);
+            const newTipDepth =
+                radius / Math.tan((newAngle / 2) * Math.PI / 180);
 
-                const oldDepth =
-                    coneDepth(drill, target, oldAngle);
-                const expectedNewDepth =
-                    coneDepth(drill, target, newAngle);
+            const shift = newTipDepth - oldTipDepth;
+            const absShift = Math.abs(shift).toFixed(4);
 
-                const shift = expectedNewDepth - oldDepth;
-                const targetZ = currentDepth + shift;
-                const absShift = Math.abs(shift).toFixed(4);
+            if (Math.abs(shift) < 0.0001) {
+                result.innerHTML =
+                    '<div class="title">אין צורך בתיקון Z</div>';
+                return;
+            }
 
-                if (Math.abs(shift) < 0.0001) {
-                    correctionElement.textContent =
-                        "אין צורך בתיקון";
-                } else if (shift > 0) {
-                    correctionElement.textContent =
-                        "▼ להעמיק " + absShift + " מ״מ";
-                    correctionElement.classList.add("green");
-                } else {
-                    correctionElement.textContent =
-                        "▲ להרים " + absShift + " מ״מ";
-                    correctionElement.classList.add("red");
-                }
-
-                newDepthElement.textContent =
-                    targetZ.toFixed(4) + " מ״מ";
-            });
+            if (shift > 0) {
+                result.innerHTML =
+                    '<div class="title green">להעמיק נקודת קצה</div>' +
+                    '<div class="value green">▼ ' + absShift + ' מ״מ</div>';
+            } else {
+                result.innerHTML =
+                    '<div class="title red">להרים נקודת קצה</div>' +
+                    '<div class="value red">▲ ' + absShift + ' מ״מ</div>';
+            }
         }
-
-        addRow();
     </script>
 </body>
 
