@@ -233,9 +233,6 @@
                 <label>קוטר מקדח (מ״מ)</label>
                 <input type="number" id="drillDiameter" step="0.0001" value="10">
 
-                <label>עומק הגליל הנדרש (מ״מ)</label>
-                <input type="number" id="cylinderDepth" step="0.0001" value="5">
-
                 <label>זווית מקור</label>
                 <select id="oldAngle">
                     <option value="118" selected>118°</option>
@@ -327,9 +324,6 @@
             const drill = parseFloat(
                 document.getElementById("drillDiameter").value
             );
-            const cylinderDepth = parseFloat(
-                document.getElementById("cylinderDepth").value
-            );
             const oldAngle = parseFloat(
                 document.getElementById("oldAngle").value
             );
@@ -342,13 +336,11 @@
 
             if (
                 isNaN(drill) ||
-                isNaN(cylinderDepth) ||
                 isNaN(oldAngle) ||
                 isNaN(newAngle) ||
-                drill <= 0 ||
-                cylinderDepth < 0
+                drill <= 0
             ) {
-                alert("יש להזין קוטר ועומק תקינים");
+                alert("יש להזין קוטר וזוויות תקינים");
                 return;
             }
 
